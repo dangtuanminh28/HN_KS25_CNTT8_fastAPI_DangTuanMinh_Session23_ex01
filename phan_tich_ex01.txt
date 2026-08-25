@@ -1,0 +1,38 @@
+Phần 1. Phát hiện lỗi
+Dòng code lỗi 1: 
+    payload = jwt.get_unverified_claims(token)
+- Đọc token nhưng không xác thực chữ ký và thời hạn exp
+
+Dòng code lỗi 2: 
+    user = USERS.get(username)
+    if user is None:
+        raise HTTPException(...)
+
+    return user
+- Thiếu logic kiểm tra trạng thái hoạt động
+
+get_unverified_claims()  không an toàn vì:
+- Không kiểm tra chữ ký số
+- Không kiểm tra thời hạn hết hạn
+
+Mô tả test case:
+Token hợp lệ:
+- Các bước thực hiện
+    1. Gọi GET /issue-token/alice
+    2. Dùng token nhận được truyền vào Header Authorization: Bearer <token> để gọi GET /users/me
+- Kết quả mong muốn: 200 OK
+- Kết quả thực: 200 OK
+
+Token hết hạn:
+- Các bước thực hiện
+    1. Gọi GET /issue-token/alice?expired=true
+    2. Dùng token quá hạn gọi GET /users/me
+- Kết quả mong muốn: 401 Unauthorized
+- Kết quả thực: 200 OK (Lỗi: Vẫn cho phép truy cập)
+
+Tài khoản bị khóa:
+- Các bước thực hiện
+    1. Gọi GET /issue-token/bob
+    2. Dùng token của Bob (is_active: False) gọi GET /users/me
+- Kết quả mong muốn: 403 Forbidden
+- Kết quả thực: 200 OK (Lỗi: Tài khoản bị khóa vẫn xem được dữ liệu)
